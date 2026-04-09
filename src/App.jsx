@@ -1,120 +1,97 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import useLocalStorage from './hooks/useLocalStorage'
+import TodoHeader from './components/TodoHeader'
+import TodoForm from './components/TodoForm'
+import TodoFilter from './components/TodoFilter'
+import TodoList from './components/TodoList'
+import TodoFooter from './components/TodoFooter'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [tasks, setTasks] = useLocalStorage('todo-tasks', [])
+  const [inputValue, setInputValue] = useState('')
+  const [filter, setFilter] = useState('all')
+
+  const totalCount = tasks.length
+  const remainingCount = tasks.filter(t => !t.completed).length
+  const completedCount = tasks.filter(t => t.completed).length
+
+  const filteredTasks = tasks.filter(task => {
+    if (filter === 'active') return !task.completed
+    if (filter === 'completed') return task.completed
+    return true
+  })
+
+  const addTask = () => {
+    if (inputValue.trim() === '') return
+    const newTask = {
+      id: Date.now(),
+      text: inputValue.trim(),
+      completed: false,
+    }
+    setTasks([newTask, ...tasks])
+    setInputValue('')
+  }
+
+  const toggleTask = (id) => {
+    setTasks(tasks.map(task =>
+      task.id === id ? { ...task, completed: !task.completed } : task
+    ))
+  }
+
+  const deleteTask = (id) => {
+    if (window.confirm('Удалить задачу?')) {
+      setTasks(tasks.filter(task => task.id !== id))
+    }
+  }
+
+  const editTask = (id, newText) => {
+    setTasks(tasks.map(task =>
+      task.id === id ? { ...task, text: newText } : task
+    ))
+  }
+
+  const clearCompleted = () => {
+    setTasks(tasks.filter(task => !task.completed))
+  }
+
+  const deleteAllTasks = () => {
+    setTasks([])
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="todo-container">
+      <TodoHeader />
+      <TodoForm
+        inputValue={inputValue}
+        setInputValue={setInputValue}
+        onAddTask={addTask}
+      />
+      <TodoFilter
+        filter={filter}
+        setFilter={setFilter}
+        totalCount={totalCount}
+        remainingCount={remainingCount}
+        completedCount={completedCount}
+        onClearCompleted={clearCompleted}
+      />
+      <TodoList
+        tasks={filteredTasks}
+        onToggleTask={toggleTask}
+        onDeleteTask={deleteTask}
+        onEditTask={editTask}
+      />
+      {tasks.length > 0 && (
+        <TodoFooter
+          remainingCount={remainingCount}
+          completedCount={completedCount}
+          onDeleteAll={deleteAllTasks}
+        />
+      )}
+      <div className="tips">
+        <small>💡 Дважды кликните по задаче для редактирования</small>
+      </div>
+    </div>
   )
 }
 
